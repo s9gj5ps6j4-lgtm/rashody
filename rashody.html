@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Копилка</title>
+<meta name="description" content="Копилка: срок до цели, непредвиденные траты и обратный расчёт — сколько можно тратить в месяц.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7385;
+  --accent:#2f6fed; --bad:#d93a3a; --ok:#1f9d55; --line:#e3e6ec;
+  --shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171f; --card:#1e2330; --text:#eceff5; --muted:#98a0b3;
+    --accent:#5b8cff; --bad:#ff6b6b; --ok:#4cd08a; --line:#2d3345;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171f; --card:#1e2330; --text:#eceff5; --muted:#98a0b3;
+  --accent:#5b8cff; --bad:#ff6b6b; --ok:#4cd08a; --line:#2d3345;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.35);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; background:var(--bg); color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s ease, color .25s ease;}
+main{max-width:520px; margin:0 auto; padding:16px 16px 40px}
+header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px}
+h1{font-size:24px; margin:4px 0}
+.theme-btn{
+  width:36px; height:36px; padding:0; margin:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:transparent; color:var(--muted);
+  border:1px solid var(--line); border-radius:10px;
+  cursor:pointer; transition:all .2s ease; flex:0 0 auto;
+}
+.theme-btn:hover{color:var(--text); border-color:var(--accent)}
+.theme-btn svg{width:18px; height:18px; display:block}
+.card{background:var(--card); border:1px solid var(--line);
+  border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:var(--shadow);
+  transition:background .25s ease, border-color .25s ease;}
+label{display:block; margin-top:12px; font-weight:600}
+label:first-child{margin-top:0}
+label small{display:block; font-weight:400; color:var(--muted)}
+input,button,select{font:inherit; padding:12px; border-radius:10px;
+  border:1px solid var(--line); background:var(--bg); color:var(--text);
+  width:100%; box-sizing:border-box; margin-top:4px;
+  transition:border-color .15s ease, background .25s ease;}
+input:focus,select:focus{outline:none; border-color:var(--accent)}
+input.invalid{border-color:var(--bad)}
+button{background:var(--accent); color:#fff; border:0; font-weight:600;
+  margin-top:12px; cursor:pointer; transition:opacity .2s ease;}
+button:hover:not(:disabled){opacity:.92}
+button:disabled{opacity:.45; cursor:not-allowed}
+button.ghost{background:transparent; color:var(--muted); border:1px solid var(--line);
+  font-weight:500; padding:8px 10px; font-size:14px; margin-top:0}
+button.ghost:hover{color:var(--text); border-color:var(--accent)}
+small,.muted{color:var(--muted)}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.scroll{max-height:320px; overflow:auto; margin-top:8px; border-radius:8px}
+table{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
+th,td{text-align:left; padding:6px 4px; border-bottom:1px solid var(--line)}
+th{font-weight:600; font-size:14px; color:var(--muted); position:sticky; top:0; background:var(--card)}
+tr:last-child td{border-bottom:0}
+
+.modes{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px}
+.mode-btn{padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+  background:var(--card); color:var(--muted); font-weight:600; font-size:14px;
+  cursor:pointer; transition:all .2s ease; margin:0; width:100%;}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active{background:var(--accent); color:#fff; border-color:var(--accent)}
+
+.hero{display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; margin-bottom:4px}
+.hero-main{grid-column:1 / -1; text-align:center; padding:6px 0 2px}
+.hero-num{font-size:38px; font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; line-height:1.1}
+.hero-label{font-size:14px; color:var(--muted); margin-top:2px}
+.hero-cell{text-align:center}
+.hero-cell .hero-num{font-size:22px}
+.hero-cell .hero-label{font-size:13px}
+.progress{height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:14px}
+.progress > i{display:block; height:100%; background:var(--accent); width:0;
+  transition:width .6s cubic-bezier(.22,.61,.36,1)}
+#chart{width:100%; height:200px; display:block; margin-top:10px}
+.verdict{margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); font-size:15px}
+.verdict.ok{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 8%, transparent)}
+.verdict.bad{border-color:var(--bad); background:color-mix(in srgb, var(--bad) 8%, transparent)}
+#msg{margin-top:8px}
+.skeleton{display:grid; grid-template-columns:1fr 1fr; gap:12px 16px}
+.sk{background:var(--line); border-radius:8px; height:18px; animation:pulse 1.2s ease-in-out infinite}
+.sk.big{grid-column:1 / -1; height:38px; margin:6px auto 4px; width:70%}
+.sk.half{width:80%; margin:0 auto}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:.9}}
+
+#expList{display:flex; flex-direction:column; gap:8px; margin-top:10px}
+.exp-row{display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:end}
+.exp-row label{margin:0; font-size:13px; color:var(--muted); font-weight:500}
+.exp-row input{margin-top:2px}
+.exp-del{background:transparent; color:var(--bad); border:1px solid var(--line);
+  padding:10px 12px; margin:0; font-size:14px; border-radius:10px; cursor:pointer; width:auto}
+.exp-del:hover{border-color:var(--bad)}
+.exp-empty{color:var(--muted); font-size:14px; margin-top:6px}
+.exp-total{margin-top:10px; font-size:14px; color:var(--muted)}
+
+.hidden{display:none !important}
+
+@media print{
+  button, label, input, select, .theme-btn, .modes { display:none !important; }
+  .card{border:0; box-shadow:none; padding:0; margin-bottom:16px}
+  body{background:#fff; color:#000}
+  .scroll{max-height:none; overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Копилка</h1>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Переключить тему">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+  </button>
+</header>
+<p class="muted">Считаем только за месяц. Заполни поля — остальное сайт сделает сам.</p>
+
+<div class="modes">
+  <button class="mode-btn active" id="mode1Btn" type="button">Сколько накоплю</button>
+  <button class="mode-btn" id="mode2Btn" type="button">Сколько можно тратить</button>
+</div>
+
+<div class="card">
+  <label for="income">Доход в месяц, ₸ <small>стипендия, зарплата и всё, что получаешь за месяц</small></label>
+  <input id="income" type="number" inputmode="numeric" min="0" placeholder="Например, 63000">
+
+  <div id="spendBlock">
+    <label for="spend">Траты в месяц, ₸ <small>еда, проезд и всё остальное</small></label>
+    <input id="spend" type="number" inputmode="numeric" min="0" placeholder="Например, 25000">
+  </div>
+
+  <label for="name">На что копим</label>
+  <input id="name" placeholder="Например, компьютер">
+  <label for="goal">Сколько это стоит, ₸</label>
+  <input id="goal" type="number" inputmode="numeric" min="0" placeholder="Например, 400000">
+
+  <div id="termBlock">
+    <label for="term">За сколько месяцев хочешь накопить <small>можно не заполнять</small></label>
+    <input id="term" type="number" inputmode="numeric" min="1" step="1" placeholder="Например, 12">
+  </div>
+</div>
+
+<div class="card">
+  <b>Непредвиденные траты</b>
+  <small>Например, сломался телефон в 3-й месяц. Сайт учтёт трату и пересчитает срок.</small>
+  <div id="expList"></div>
+  <button class="ghost" id="addExp" type="button">Добавить трату</button>
+  <div class="exp-total" id="expTotal"></div>
+</div>
+
+<div class="card" id="result" aria-live="polite"></div>
+
+<div class="card">
+  <b>Накопления по месяцам</b>
+  <div id="chartWrap" style="display:none">
+    <svg id="chart" viewBox="0 0 520 200" preserveAspectRatio="none" role="img" aria-label="График накоплений"></svg>
+  </div>
+  <div class="scroll" id="table"></div>
+  <button id="export" type="button" disabled>Скачать таблицу</button>
+  <div id="msg" class="bad"></div>
+</div>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const IDS = ["income", "spend", "name", "goal", "term"];
+const STORAGE_KEY = "kopilka";
+
+const moneyFmt = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+const money = x => moneyFmt.format(Math.round(x)) + " ₸";
+
+const MONTHS = ["январь","февраль","март","апрель","май","июнь",
+                "июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+function monthLabel(startDate, index) {
+  const d = new Date(startDate.getFullYear(), startDate.getMonth() + index, 1);
+  const m = MONTHS[d.getMonth()];
+  return m.charAt(0).toUpperCase() + m.slice(1) + " " + d.getFullYear();
+}
+function safeDateLabel(startDate, months) {
+  const d = new Date(startDate.getFullYear(), startDate.getMonth() + months, 1);
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+}
+function esc(t) {
+  return String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+}
+
+let plan = [];
+let animState = { month: 0, goal: 0, left: 0 };
+let debounceTimer = null;
+let mode = 1;
+
+/* ---------- тема ---------- */
+const ICON_SUN =
+  '<circle cx="12" cy="12" r="4"/>' +
+  '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41' +
+  'M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+const ICON_MOON =
+  '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+function applyTheme(theme) {
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  const isDark = theme === "dark";
+  $("themeIcon").innerHTML = isDark ? ICON_SUN : ICON_MOON;
+  $("themeBtn").setAttribute("aria-label",
+    isDark ? "Включить светлую тему" : "Включить тёмную тему");
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem("kopilka-theme"); } catch (e) {}
+  if (!saved) {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    saved = prefersDark ? "dark" : "light";
+  }
+  applyTheme(saved);
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme || "light";
+    const next = cur === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("kopilka-theme", next); } catch (e) {}
+  });
+}
+
+/* ---------- состояние ---------- */
+function readState() {
+  const s = {};
+  IDS.forEach(id => s[id] = $(id).value);
+  return s;
+}
+function saveState(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    IDS.forEach(id => {
+      if (saved[id] !== undefined && saved[id] !== null) $(id).value = String(saved[id]);
+    });
+  } catch (e) {}
+}
+
+/* ---------- непредвиденные траты ---------- */
+let expenses = [];
+function loadExpenses() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("kopilka-expenses"));
+    if (Array.isArray(raw)) {
+      expenses = raw
+        .map(e => ({ amount: Math.max(0, Number(e.amount) || 0), month: Math.max(1, Math.ceil(Number(e.month) || 1)) }))
+        .filter(e => e.amount > 0);
+    }
+  } catch (e) {}
+}
+function saveExpenses() {
+  try { localStorage.setItem("kopilka-expenses", JSON.stringify(expenses)); } catch (e) {}
+}
+function renderExpenses() {
+  const list = $("expList");
+  if (!expenses.length) {
+    list.innerHTML = `<div class="exp-empty">Пока нет трат. Нажми «Добавить трату», если что-то случилось.</div>`;
+    $("expTotal").textContent = "";
+    return;
+  }
+  list.innerHTML = expenses.map((e, i) => `
+    <div class="exp-row" data-i="${i}">
+      <div><label>Сумма, ₸</label>
+        <input type="number" inputmode="numeric" min="0" class="exp-amount" value="${e.amount}"></div>
+      <div><label>В какой месяц</label>
+        <input type="number" inputmode="numeric" min="1" step="1" class="exp-month" value="${e.month}"></div>
+      <button class="exp-del" type="button" aria-label="Удалить трату">×</button>
+    </div>
+  `).join("");
+  const total = expenses.reduce((s, e) => s + e.amount, 0);
+  $("expTotal").textContent = `Всего трат: ${money(total)}`;
+}
+
+/* ---------- логика ---------- */
+function groupExpensesByMonth() {
+  const byMonth = new Map();
+  expenses.forEach(e => byMonth.set(e.month, (byMonth.get(e.month) || 0) + e.amount));
+  return byMonth;
+}
+
+function simulateMonths(left, goal, byMonth, rowsLimit = 120) {
+  if (left <= 0) return null;
+  let saved = 0;
+  let month = 0;
+  const limit = 1200;
+  const plan = [];
+  while (saved < goal && month < limit) {
+    month++;
+    saved += left;
+    const exp = byMonth.get(month) || 0;
+    saved -= exp;
+    if (saved < 0) saved = 0;
+    if (month <= rowsLimit) {
+      plan.push([month, Math.round(saved), Math.round(Math.max(0, goal - saved)), Math.round(exp)]);
+    }
+  }
+  if (saved < goal) return null;
+  if (plan.length) {
+    const last = plan[plan.length - 1];
+    if (last[1] > goal) last[1] = Math.round(goal);
+    last[2] = 0;
+  }
+  return { months: month, plan };
+}
+
+function monthsNoExpenses(left, goal) {
+  if (left <= 0) return 0;
+  return Math.ceil(goal / left);
+}
+
+function compute(state, now = new Date()) {
+  const income = Math.max(0, Number(state.income) || 0);
+  const spend  = Math.max(0, Number(state.spend)  || 0);
+  const goal   = Math.max(0, Number(state.goal)   || 0);
+  const term   = Math.max(0, Math.ceil(Number(state.term) || 0));
+  const name   = String(state.name || "").trim() || "цель";
+
+  const r = {
+    income, spend, goal, term, name,
+    left: 0,
+    months: 0, need: 0,
+    verdict: null, verdictText: "",
+    plan: [], dateLabel: null, issues: [],
+    monthsWithout: 0, shift: 0, totalExpenses: 0,
+    maxSpend: null,
+  };
+
+  if (income <= 0 || goal <= 0) { r.issues.push("income-goal"); return r; }
+
+  const byMonth = groupExpensesByMonth();
+  expenses.forEach(e => r.totalExpenses += e.amount);
+
+  if (mode === 1) {
+    r.left = income - spend;
+    if (spend > income) r.issues.push("spend-gt-income");
+
+    if (r.left > 0) {
+      const sim = simulateMonths(r.left, goal, byMonth, 120);
+      if (!sim) {
+        r.issues.push("never");
+        return r;
+      }
+      r.months = sim.months;
+      r.plan = sim.plan;
+      r.dateLabel = safeDateLabel(now, r.months);
+      r.monthsWithout = monthsNoExpenses(r.left, goal);
+      r.shift = r.months - r.monthsWithout;
+    }
+
+    if (term > 0) {
+      r.need = goal / term;
+      if (r.left > 0) {
+        if (r.months <= term) {
+          r.verdict = "ok";
+          r.verdictText =
+            `Успеваешь: за ${term} мес. нужно ${money(r.need)} в месяц, ` +
+            `у тебя остаётся ${money(r.left)} — запас ${money(r.left - r.need)}.`;
+        } else {
+          r.verdict = "bad";
+          r.verdictText =
+            `За ${term} мес. не успеешь: реально нужно ${r.months} мес. ` +
+            `Чтобы успеть, откладывай ${money(r.need)} в месяц — ` +
+            `это на ${money(r.need - r.left)} больше, чем у тебя есть.`;
+        }
+      } else {
+        r.verdict = "bad";
+        r.verdictText = "Траты не меньше дохода — копить не получится.";
+      }
+    }
+    return r;
+  }
+
+  // режим 2
+  if (term <= 0) { r.issues.push("need-term"); return r; }
+
+  const needPerMonth = goal / term;
+  let expInTerm = 0;
+  for (const [m, amt] of byMonth.entries()) {
+    if (m <= term) expInTerm += amt;
+  }
+  const expPerMonth = expInTerm / term;
+  r.maxSpend = income - needPerMonth - expPerMonth;
+  r.need = needPerMonth;
+  r.left = income - r.maxSpend;
+  r.months = term;
+  r.dateLabel = safeDateLabel(now, term);
+
+  let saved = 0;
+  for (let k = 1; k <= term; k++) {
+    saved += r.left;
+    const exp = byMonth.get(k) || 0;
+    saved -= exp;
+    if (saved < 0) saved = 0;
+    if (saved > goal) saved = goal;
+    r.plan.push([k, Math.round(saved), Math.round(Math.max(0, goal - saved)), Math.round(exp)]);
+  }
+
+  if (r.maxSpend >= 0) {
+    r.verdict = "ok";
+    r.verdictText =
+      `Чтобы накопить ${money(goal)} за ${term} мес., трать не больше ` +
+      `${money(r.maxSpend)} в месяц (доход ${money(income)}).` +
+      (expInTerm > 0 ? ` Учтены траты за срок: ${money(expInTerm)}.` : "");
+  } else {
+    r.verdict = "bad";
+    r.verdictText =
+      `Даже при нулевых тратах не хватит: нужно откладывать ${money(needPerMonth)} в месяц, ` +
+      `а доход ${money(income)}. Не хватает ${money(-r.maxSpend)} в месяц.`;
+  }
+  return r;
+}
+
+/* ---------- анимация чисел ---------- */
+function animateNumber(el, from, to, format, duration = 320) {
+  if (from === to) { el.textContent = format(to); return; }
+  const start = performance.now();
+  const diff = to - from;
+  function frame(t) {
+    const p = Math.min(1, (t - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = format(from + diff * eased);
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- рендер ---------- */
+function renderSkeleton() {
+  $("result").innerHTML =
+    `<div class="skeleton">
+       <div class="sk big"></div>
+       <div class="sk half"></div>
+       <div class="sk half"></div>
+     </div>`;
+  $("chartWrap").style.display = "none";
+  $("table").innerHTML = "";
+  $("export").disabled = true;
+}
+
+function renderResult(r) {
+  const box = $("result");
+
+  if (r.issues.includes("income-goal")) {
+    box.innerHTML = "<small>Введи доход в месяц и сколько стоит цель, и я всё посчитаю.</small>";
+    animState = { month: 0, goal: 0, left: 0 };
+    return;
+  }
+  if (r.issues.includes("need-term")) {
+    box.innerHTML = "<small>Во втором режиме нужен срок: за сколько месяцев хочешь накопить.</small>";
+    animState = { month: 0, goal: 0, left: 0 };
+    return;
+  }
+  if (r.issues.includes("never")) {
+    box.innerHTML = "<small>При таких условиях накопить не получится: траты съедают всё.</small>";
+    animState = { month: 0, goal: 0, left: 0 };
+    return;
+  }
+
+  if (!box.querySelector(".hero")) {
+    box.innerHTML =
+      `<div class="hero">
+         <div class="hero-main">
+           <div class="hero-num" id="hGoal">0 ₸</div>
+           <div class="hero-label" id="hGoalLabel">стоимость цели</div>
+         </div>
+         <div class="hero-cell">
+           <div class="hero-num" id="hMonths">0</div>
+           <div class="hero-label" id="hMonthsLabel">месяцев копить</div>
+         </div>
+         <div class="hero-cell">
+           <div class="hero-num" id="hLeft">0 ₸</div>
+           <div class="hero-label" id="hLeftLabel">остаётся в месяц</div>
+         </div>
+       </div>
+       <div class="progress"><i id="hBar"></i></div>
+       <div id="hVerdict"></div>
+       <div id="hExp"></div>`;
+  }
+
+  const goalEl = $("hGoal");
+  const monthsEl = $("hMonths");
+  const leftEl = $("hLeft");
+  const labelEl = $("hGoalLabel");
+  const monthsLabel = $("hMonthsLabel");
+  const leftLabel = $("hLeftLabel");
+  const bar = $("hBar");
+  const verdictBox = $("hVerdict");
+  const expBox = $("hExp");
+
+  animateNumber(goalEl, animState.goal, r.goal, v => money(v));
+  animateNumber(monthsEl, animState.month, r.months, v => Math.round(v).toString());
+  const leftTo = mode === 2 ? (r.maxSpend ?? 0) : r.left;
+  animateNumber(leftEl, animState.left, leftTo, v => money(v));
+  animState = { month: r.months, goal: r.goal, left: leftTo };
+
+  if (mode === 1) {
+    monthsLabel.textContent = "месяцев копить";
+    leftLabel.textContent = "остаётся в месяц";
+    leftEl.classList.toggle("ok", r.left > 0);
+    leftEl.classList.toggle("bad", r.left <= 0);
+    labelEl.textContent = r.left > 0
+      ? `накопишь к ${r.dateLabel}`
+      : "цель недостижима при таких тратах";
+  } else {
+    monthsLabel.textContent = "месяцев (срок)";
+    leftLabel.textContent = "можно тратить в месяц";
+    leftEl.classList.toggle("ok", (r.maxSpend ?? 0) >= 0);
+    leftEl.classList.toggle("bad", (r.maxSpend ?? 0) < 0);
+    labelEl.textContent = `цель ${money(r.goal)} за ${r.term} мес.`;
+  }
+
+  bar.style.width = (mode === 1 ? r.left > 0 : (r.maxSpend ?? 0) >= 0) ? "100%" : "0%";
+
+  if (r.verdict) verdictBox.innerHTML = `<div class="verdict ${r.verdict}">${esc(r.verdictText)}</div>`;
+  else verdictBox.innerHTML = "";
+
+  if (mode === 1 && r.totalExpenses > 0 && r.left > 0) {
+    const extra = r.shift > 0
+      ? `Срок сдвинулся на ${r.shift} мес. из-за трат (без них было бы ${r.monthsWithout} мес.).`
+      : `Траты на ${money(r.totalExpenses)} не сдвинули срок — запас по времени покрыл их.`;
+    expBox.innerHTML = `<div class="verdict ${r.shift > 0 ? "bad" : "ok"}">${esc(extra)}</div>`;
+  } else {
+    expBox.innerHTML = "";
+  }
+}
+
+function renderTable(r) {
+  if (!r.plan.length) {
+    $("table").innerHTML = "<small>Таблицы пока нет: сначала сократи траты.</small>";
+    return;
+  }
+  const now = new Date();
+  const hasExp = r.plan.some(row => row[3] > 0);
+  const rows = r.plan.map(([k, saved, left, exp]) =>
+    `<tr><td>${monthLabel(now, k)}</td>` +
+    `<td>${money(saved)}</td>` +
+    `<td>${money(left)}</td>` +
+    (hasExp ? `<td>${exp > 0 ? "−" + money(exp) : "—"}</td>` : "") +
+    `</tr>`
+  ).join("");
+  const head = `<tr><th>Месяц</th><th>Накоплено</th><th>Осталось</th>` +
+    (hasExp ? `<th>Трата</th>` : "") + `</tr>`;
+  const note = mode === 1 && r.months > 120
+    ? `<small>Показаны первые 120 из ${r.months} месяцев.</small>` : "";
+  $("table").innerHTML =
+    `<table><thead>${head}</thead><tbody>${rows}</tbody></table>${note}`;
+}
+
+function renderChart(r) {
+  const wrap = $("chartWrap");
+  if (r.plan.length < 2 || r.goal <= 0) { wrap.style.display = "none"; return; }
+  wrap.style.display = "block";
+
+  const svg = $("chart");
+  const W = 520, H = 200, padL = 8, padR = 8, padT = 14, padB = 14;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+  const maxY = r.goal;
+  const n = r.plan.length;
+  const x = i => padL + (innerW * i) / (n - 1);
+  const y = v => padT + innerH - (innerH * v) / maxY;
+
+  let d = "";
+  r.plan.forEach((row, i) => {
+    d += (i === 0 ? "M" : "L") + x(i).toFixed(1) + " " + y(row[1]).toFixed(1);
+  });
+  const area = d + `L${x(n - 1).toFixed(1)} ${y(0).toFixed(1)} L${x(0).toFixed(1)} ${y(0).toFixed(1)} Z`;
+  const goalY = y(r.goal).toFixed(1);
+
+  let markers = "";
+  r.plan.forEach((row, i) => {
+    if (row[3] > 0) {
+      const cx = x(i).toFixed(1);
+      const cy = y(row[1]).toFixed(1);
+      markers += `<circle cx="${cx}" cy="${cy}" r="4" fill="var(--bad)"/>`;
+    }
+  });
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${area}" fill="url(#g)"/>
+    <path id="line" d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"
+          stroke-linejoin="round" stroke-linecap="round"/>
+    <line x1="${padL}" x2="${W - padR}" y1="${goalY}" y2="${goalY}"
+          stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    ${markers}
+  `;
+
+  const line = svg.querySelector("#line");
+  if (line) {
+    const len = line.getTotalLength();
+    line.style.strokeDasharray = len;
+    line.style.strokeDashoffset = len;
+    line.getBoundingClientRect();
+    line.style.transition = "stroke-dashoffset .8s ease-out";
+    line.style.strokeDashoffset = "0";
+  }
+}
+
+function renderAll() {
+  const state = readState();
+  saveState(state);
+
+  const income = Number(state.income) || 0;
+  const spend  = Number(state.spend)  || 0;
+  if (mode === 1) $("spend").classList.toggle("invalid", spend > income && income > 0);
+  else $("spend").classList.remove("invalid");
+
+  const r = compute(state);
+  plan = r.plan;
+
+  renderResult(r);
+  renderChart(r);
+  renderTable(r);
+  $("export").disabled = r.plan.length === 0;
+  if ($("msg").textContent) $("msg").textContent = "";
+}
+
+function scheduleRender() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(renderAll, 150);
+}
+
+/* ---------- переключение режимов ---------- */
+function setMode(m) {
+  mode = m;
+  $("mode1Btn").classList.toggle("active", m === 1);
+  $("mode2Btn").classList.toggle("active", m === 2);
+  $("spendBlock").classList.toggle("hidden", m === 2);
+  try { localStorage.setItem("kopilka-mode", String(m)); } catch (e) {}
+  renderAll();
+}
+$("mode1Btn").addEventListener("click", () => setMode(1));
+$("mode2Btn").addEventListener("click", () => setMode(2));
+
+/* ---------- обработчики трат ---------- */
+$("addExp").addEventListener("click", () => {
+  expenses.push({ amount: 0, month: 1 });
+  renderExpenses();
+  saveExpenses();
+  scheduleRender();
+});
+$("expList").addEventListener("input", (e) => {
+  const row = e.target.closest(".exp-row");
+  if (!row) return;
+  const i = Number(row.dataset.i);
+  if (!expenses[i]) return;
+  if (e.target.classList.contains("exp-amount")) {
+    expenses[i].amount = Math.max(0, Number(e.target.value) || 0);
+  } else if (e.target.classList.contains("exp-month")) {
+    expenses[i].month = Math.max(1, Math.ceil(Number(e.target.value) || 1));
+  }
+  saveExpenses();
+  scheduleRender();
+});
+$("expList").addEventListener("click", (e) => {
+  if (!e.target.classList.contains("exp-del")) return;
+  const row = e.target.closest(".exp-row");
+  if (!row) return;
+  const i = Number(row.dataset.i);
+  expenses.splice(i, 1);
+  renderExpenses();
+  saveExpenses();
+  scheduleRender();
+});
+
+/* ---------- экспорт CSV ---------- */
+$("export").addEventListener("click", () => {
+  if (!plan.length) { $("msg").textContent = "Пока нечего сохранять: заполни поля выше."; return; }
+  $("msg").textContent = "";
+
+  const now = new Date();
+  const hasExp = plan.some(row => row[3] > 0);
+  const lines = ["Месяц;Накоплено (₸);Осталось до цели (₸)" + (hasExp ? ";Трата (₸)" : "")];
+  plan.forEach(([k, saved, left, exp]) => {
+    let line = `${monthLabel(now, k)};${saved};${left}`;
+    if (hasExp) line += `;${exp}`;
+    lines.push(line);
+  });
+
+  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "kopilka.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+/* ---------- инициализация ---------- */
+function init() {
+  renderSkeleton();
+  loadState();
+  loadExpenses();
+  renderExpenses();
+  initTheme();
+
+  try {
+    const savedMode = Number(localStorage.getItem("kopilka-mode"));
+    if (savedMode === 1 || savedMode === 2) mode = savedMode;
+  } catch (e) {}
+  $("mode1Btn").classList.toggle("active", mode === 1);
+  $("mode2Btn").classList.toggle("active", mode === 2);
+  $("spendBlock").classList.toggle("hidden", mode === 2);
+
+  IDS.forEach(id => $(id).addEventListener("input", scheduleRender));
+
+  ["income","spend","goal"].forEach(id => {
+    $(id).addEventListener("blur", () => {
+      const v = Number($(id).value);
+      if (Number.isFinite(v) && v > 0) $(id).value = Math.round(v);
+    });
+  });
+
+  renderAll();
+}
+
+init();
+</script>
+</body>
+</html>
